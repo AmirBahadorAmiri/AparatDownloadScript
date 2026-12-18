@@ -13,6 +13,7 @@
   button { padding: 10px 16px; border: 0; border-radius: 8px; font-size: 15px; cursor: pointer; }
   #fetch { background: #e50914; color: #fff; }
   #new { background: #e9ecef; color: #222; }
+  #copyAll { background: #198754; color: #fff; }
   button:disabled { opacity: .6; cursor: wait; }
   #status { font-size: 13px; color: #666; margin: 12px 0 8px; min-height: 18px; }
   #list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
@@ -32,6 +33,7 @@
     <input id="id" placeholder="https://www.aparat.com/playlist/6620812" autofocus>
     <button id="fetch">دریافت لیست</button>
     <button id="new" type="button">جدید</button>
+    <button id="copyAll" type="button" disabled>کپی همه لینک‌ها</button>
   </div>
   <div id="status"></div>
   <div id="list"></div>
@@ -41,6 +43,7 @@ const input = document.getElementById('id');
 const list = document.getElementById('list');
 const status = document.getElementById('status');
 const fetchBtn = document.getElementById('fetch');
+const copyAllBtn = document.getElementById('copyAll');
 
 const API = 'https://www.aparat.com/api/fa/v1/video/playlist/one/playlist_id/';
 const DL_API = 'https://www.aparat.com/etc/api/video/videohash/';
@@ -155,6 +158,8 @@ async function run() {
   fetchBtn.disabled = true;
   status.textContent = 'در حال دریافت...';
   list.innerHTML = '';
+  copyAllBtn.disabled = true;
+  copyAllBtn.textContent = 'کپی همه لینک‌ها';
   try {
     const json = await getJson(API + encodeURIComponent(id));
     const videos = (json.included || []).filter(x => x && x.type === 'Video' && x.attributes);
@@ -180,6 +185,7 @@ async function run() {
     });
     list.append(...items.map(renderCard));
     const withLinks = items.filter(i => i.options.length).length;
+    copyAllBtn.disabled = !withLinks;
     status.textContent = withLinks + ' ویدیو از ' + videos.length + ' ویدیو لینک دانلود دارد' + (withLinks < videos.length ? ' (' + (videos.length - withLinks) + ' ویدیو لینک نداشت)' : '') + '.';
   } catch (e) {
     status.textContent = e.message || 'خطا در دریافت اطلاعات.';
@@ -191,6 +197,14 @@ async function run() {
 fetchBtn.addEventListener('click', run);
 input.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 document.getElementById('new').addEventListener('click', () => location.reload());
+copyAllBtn.addEventListener('click', async () => {
+  const links = [...list.querySelectorAll('.card select')].map(s => s.value).filter(Boolean);
+  if (!links.length) return;
+  const ok = await copyText(links.join('\n'));
+  copyAllBtn.textContent = ok ? 'کپی شد ✓' : 'کپی نشد';
+  clearTimeout(copyAllBtn._t);
+  copyAllBtn._t = setTimeout(() => { copyAllBtn.textContent = 'کپی همه لینک‌ها'; }, 1200);
+});
 </script>
 </body>
 </html>
