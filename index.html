@@ -3,54 +3,345 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لیست ویدیوهای پلی‌لیست آپارات</title>
+<title>دانلود پلی‌لیست آپارات</title>
 <style>
-  body { font-family: Tahoma, sans-serif; background: #f4f5f7; color: #222; margin: 0; padding: 24px; }
-  .box { max-width: 1100px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-  h1 { font-size: 18px; margin: 0 0 16px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  input { flex: 1; min-width: 180px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; direction: ltr; text-align: left; }
-  button { padding: 10px 16px; border: 0; border-radius: 8px; font-size: 15px; cursor: pointer; }
-  #fetch { background: #e50914; color: #fff; }
-  #new { background: #e9ecef; color: #222; }
-  #copyAll { background: #198754; color: #fff; }
-  button:disabled { opacity: .6; cursor: wait; }
-  #status { font-size: 13px; color: #666; margin: 12px 0 8px; min-height: 18px; }
-  #list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
-  @media (max-width: 640px) { #list { grid-template-columns: 1fr; } }
-  .card { border: 1px solid #e3e5e8; border-radius: 10px; padding: 12px 14px; background: #fafbfc; }
-  .vtitle { font-size: 14px; margin-bottom: 8px; line-height: 1.7; }
-  .card select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; background: #fff; direction: rtl; margin-bottom: 8px; }
-  .card .copy { width: 100%; background: #0d6efd; color: #fff; }
-  .card .copy.ok { background: #198754; }
-  .card .empty { font-size: 13px; color: #a00; }
+  :root {
+    --cream: #FAF6EF;
+    --sidebar: #F5EFE3;
+    --ink: #231F1A;
+    --ink-soft: #6E6459;
+    --hairline: rgba(35,31,26,0.10);
+    --space: #3DDC97; /* Mint — fresh, calm for downloads */
+    --space-wash: color-mix(in srgb, var(--space) 18%, var(--sidebar));
+    --focus: #FF6B57;
+    --ok: #3DDC97;
+    --card-bg: rgba(255,255,255,0.7);
+    --shadow-soft: 0 8px 24px rgba(35,31,26,0.06);
+    --shadow-float: 0 24px 64px rgba(35,31,26,0.12);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --cream: #1e1c19;
+      --sidebar: #282521;
+      --ink: #f5efe3;
+      --ink-soft: #9a9187;
+      --hairline: rgba(245,239,227,0.12);
+      --space-wash: color-mix(in srgb, var(--space) 22%, #282521);
+      --card-bg: rgba(40,37,33,0.7);
+      --shadow-soft: 0 8px 24px rgba(0,0,0,0.25);
+      --shadow-float: 0 24px 64px rgba(0,0,0,0.35);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Layout: centered card with generous breathing room */
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+  }
+
+  /* Header — warm, witty copy */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .header h1 {
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+    background: linear-gradient(135deg, var(--ink), var(--ink-soft));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .header p {
+    color: var(--ink-soft);
+    font-size: 15px;
+    margin: 0;
+    font-weight: 400;
+  }
+
+  /* Command-bar style input row */
+  .cmd-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .cmd-input-wrapper {
+    flex: 1;
+    position: relative;
+  }
+  .cmd-input {
+    width: 100%;
+    border: 1px solid var(--hairline);
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px 20px;
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    direction: ltr;
+    text-align: left;
+  }
+  .cmd-input::placeholder { color: var(--ink-soft); opacity: 0.7; }
+  .cmd-input:hover { border-color: color-mix(in srgb, var(--space) 40%, var(--hairline)); }
+  .cmd-input:focus {
+    border-color: var(--space);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--space) 18%, transparent);
+    transform: translateY(-1px);
+  }
+  .cmd-input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn {
+    border: 0;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 14px 24px;
+    white-space: nowrap;
+    transition: transform 0.15s cubic-bezier(.34,1.4,.4,1), box-shadow 0.15s ease, background 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+  .btn:not(:disabled):hover { transform: translateY(-2px); }
+  .btn:not(:disabled):active { transform: translateY(0) scale(0.98); }
+
+  .btn-primary {
+    background: linear-gradient(120deg, #FFB340, var(--space) 45%, #3DDC97);
+    color: var(--ink);
+    box-shadow: 0 6px 20px rgba(61,220,151,0.35), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 10px 28px rgba(61,220,151,0.45), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .btn-secondary {
+    background: var(--sidebar);
+    color: var(--ink);
+    border: 1px solid var(--hairline);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--space) 12%, var(--sidebar));
+    border-color: color-mix(in srgb, var(--space) 30%, var(--hairline));
+  }
+  .btn-copy {
+    background: var(--ok);
+    color: #fff;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    border-radius: 12px;
+  }
+  .btn-copy:hover:not(:disabled) { box-shadow: 0 6px 18px rgba(61,220,151,0.4); }
+  .btn-copy.ok { background: #198754; }
+  .btn-copy-all {
+    background: linear-gradient(120deg, #4D96FF, #9D7BFF);
+    color: #fff;
+    padding: 10px 18px;
+    font-size: 13.5px;
+    border-radius: 12px;
+  }
+  .btn-copy-all:hover:not(:disabled) { box-shadow: 0 6px 18px rgba(77,150,255,0.4); }
+
+  /* Status — calm, informative */
+  .status {
+    min-height: 22px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin: 8px 0 16px;
+    text-align: center;
+    transition: color 0.2s ease;
+  }
+  .status.working { color: var(--space); font-weight: 500; }
+  .status.error { color: #e03e3e; font-weight: 500; }
+  .status.success { color: var(--ok); font-weight: 500; }
+
+  /* Video grid — responsive, calm */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+    .app { padding: 32px 16px 48px; }
+    .cmd-row { flex-direction: column; }
+  }
+
+  /* Card — Arc style: generous radius, hairline border, soft shadow */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    padding: 18px 20px;
+    backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.2s cubic-bezier(.34,1.4,.4,1), box-shadow 0.2s ease, border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-float);
+    border-color: color-mix(in srgb, var(--space) 30%, var(--hairline));
+  }
+
+  .vtitle {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink);
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .card-select {
+    width: 100%;
+    border: 1px solid var(--hairline);
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: var(--ink);
+    direction: rtl;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236E6459' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 12px center;
+    background-size: 16px;
+    padding-left: 40px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card-select:focus {
+    border-color: var(--space);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 15%, transparent);
+  }
+  .card-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-actions .btn { flex: 1; min-width: 100px; justify-content: center; }
+
+  .empty-badge {
+    font-size: 12.5px;
+    color: #e03e3e;
+    background: rgba(224,62,62,0.1);
+    border: 1px dashed rgba(224,62,62,0.4);
+    border-radius: 10px;
+    padding: 8px 12px;
+    text-align: center;
+  }
+
+  /* Copy all button — fixed at bottom on mobile, inline on desktop */
+  .copy-all-wrapper {
+    margin-top: 24px;
+    text-align: center;
+  }
+
+  /* Toast feedback */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    opacity: 0;
+    background: var(--ink);
+    color: var(--cream);
+    padding: 14px 24px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: var(--shadow-float);
+    z-index: 1000;
+    transition: transform 0.35s cubic-bezier(.34,1.4,.4,1), opacity 0.25s ease;
+    pointer-events: none;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  .toast.ok { background: var(--ok); color: #fff; }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Focus visible for keyboard nav */
+  :focus-visible {
+    outline: 2px solid var(--space);
+    outline-offset: 2px;
+  }
+  .btn:focus-visible, .cmd-input:focus-visible, .card-select:focus-visible {
+    outline: none; /* handled by box-shadow */
+  }
 </style>
 </head>
 <body>
-<div class="box">
-  <h1>دانلود ویدیوهای پلی‌لیست آپارات</h1>
-  <div class="row">
-    <input id="id" placeholder="https://www.aparat.com/playlist/6620812" autofocus>
-    <button id="fetch">دریافت لیست</button>
-    <button id="new" type="button">جدید</button>
-    <button id="copyAll" type="button" disabled>کپی همه لینک‌ها</button>
+<div class="app">
+  <header class="header">
+    <h1>دانلود پلی‌لیست آپارات</h1>
+    <p>لینک پلی‌لیست را بگذارید، لینک‌های دانلود را در ثانیه بگیرید.</p>
+  </header>
+
+  <div class="cmd-row">
+    <div class="cmd-input-wrapper">
+      <input class="cmd-input" id="id" placeholder="https://www.aparat.com/playlist/6620812" autofocus autocomplete="off">
+    </div>
+    <button class="btn btn-primary" id="fetch">دریافت لیست</button>
   </div>
-  <div id="status"></div>
-  <div id="list"></div>
+
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <div class="grid" id="list" role="list"></div>
+
+  <div class="copy-all-wrapper">
+    <button class="btn btn-copy-all" id="copyAll" type="button" disabled>کپی همه لینک‌ها</button>
+  </div>
 </div>
+
+<div class="toast" id="toast" aria-live="polite"></div>
+
 <script>
 const input = document.getElementById('id');
 const list = document.getElementById('list');
 const status = document.getElementById('status');
 const fetchBtn = document.getElementById('fetch');
 const copyAllBtn = document.getElementById('copyAll');
+const toast = document.getElementById('toast');
 
 const API = 'https://www.aparat.com/api/fa/v1/video/playlist/one/playlist_id/';
 const DL_API = 'https://www.aparat.com/etc/api/video/videohash/';
 
-// CORS: aparat API only sends Access-Control-Allow-Origin for https://www.aparat.com,
-// so index.html opened from disk is blocked by the browser. Every entry below requests the same API URL:
-// direct, then local proxy.py (start.bat), then public proxies as last resort.
 const proxies = [
   u => u,
   u => 'http://127.0.0.1:8765/api?url=' + encodeURIComponent(u),
@@ -58,6 +349,14 @@ const proxies = [
   u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)
 ];
 let preferred = 0;
+
+function showToast(msg, ok = true) {
+  toast.textContent = msg;
+  toast.className = 'toast ' + (ok ? 'ok' : '');
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+}
 
 async function getJson(target) {
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -112,21 +411,24 @@ async function copyText(text) {
 function renderCard(item) {
   const card = document.createElement('div');
   card.className = 'card';
+  card.setAttribute('role', 'listitem');
 
-  const title = document.createElement('div');
+  const title = document.createElement('p');
   title.className = 'vtitle';
   title.textContent = item.title;
   card.appendChild(title);
 
   if (!item.options.length) {
     const empty = document.createElement('div');
-    empty.className = 'empty';
-    empty.textContent = 'لینک دانلود ندارد';
+    empty.className = 'empty-badge';
+    empty.textContent = 'این ویدیو لینک دانلود ندارد';
     card.appendChild(empty);
     return card;
   }
 
   const select = document.createElement('select');
+  select.className = 'card-select';
+  select.setAttribute('aria-label', 'انتخاب کیفیت برای ' + item.title);
   for (const o of item.options) {
     const opt = document.createElement('option');
     opt.value = o.url;
@@ -135,18 +437,24 @@ function renderCard(item) {
   }
   card.appendChild(select);
 
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+
   const btn = document.createElement('button');
-  btn.className = 'copy';
+  btn.className = 'btn btn-copy';
   btn.type = 'button';
   btn.textContent = 'کپی لینک';
   btn.addEventListener('click', async () => {
     const ok = await copyText(select.value);
     btn.textContent = ok ? 'کپی شد ✓' : 'کپی نشد';
     btn.classList.toggle('ok', ok);
+    showToast(ok ? 'لینک کپی شد' : 'کپی ناموفق بود', ok);
     clearTimeout(btn._t);
     btn._t = setTimeout(() => { btn.textContent = 'کپی لینک'; btn.classList.remove('ok'); }, 1200);
   });
-  card.appendChild(btn);
+  actions.appendChild(btn);
+  card.appendChild(actions);
+
   return card;
 }
 
@@ -154,16 +462,26 @@ async function run() {
   const id = input.value.trim()
     .replace(/^https?:\/\/(www\.)?aparat\.com\/playlist\//i, '')
     .replace(/[\/?#].*$/, '');
-  if (!id) { status.textContent = 'لطفاً لینک پلی‌لیست را وارد کنید.'; input.focus(); return; }
+  if (!id) {
+    status.textContent = 'لطفاً لینک پلی‌لیست را وارد کنید.';
+    status.className = 'status error';
+    input.focus(); return;
+  }
   fetchBtn.disabled = true;
-  status.textContent = 'در حال دریافت...';
-  list.innerHTML = '';
   copyAllBtn.disabled = true;
   copyAllBtn.textContent = 'کپی همه لینک‌ها';
+  status.textContent = 'در حال دریافت لیست ویدیوها…';
+  status.className = 'status working';
+  list.innerHTML = '';
+
   try {
     const json = await getJson(API + encodeURIComponent(id));
     const videos = (json.included || []).filter(x => x && x.type === 'Video' && x.attributes);
-    if (!videos.length) { status.textContent = 'ویدیویی در این پلی‌لیست یافت نشد.'; return; }
+    if (!videos.length) {
+      status.textContent = 'ویدیویی در این پلی‌لیست یافت نشد.';
+      status.className = 'status error';
+      return;
+    }
     let done = 0;
     const items = await mapPool(videos, 5, async v => {
       const a = v.attributes;
@@ -179,16 +497,25 @@ async function run() {
         if (!options.length && vid.file_link) options.push({ url: vid.file_link, label: 'دانلود' });
       } catch (e) { /* no options for this video */ }
       finally {
-        status.textContent = 'دریافت لینک‌ها: ' + (++done) + '/' + videos.length;
+        done++;
+        status.textContent = 'دریافت لینک‌ها: ' + done + '/' + videos.length;
       }
       return { title: a.title || a.uid, options };
     });
+
     list.append(...items.map(renderCard));
     const withLinks = items.filter(i => i.options.length).length;
     copyAllBtn.disabled = !withLinks;
-    status.textContent = withLinks + ' ویدیو از ' + videos.length + ' ویدیو لینک دانلود دارد' + (withLinks < videos.length ? ' (' + (videos.length - withLinks) + ' ویدیو لینک نداشت)' : '') + '.';
+    if (withLinks === videos.length) {
+      status.textContent = 'همه ' + videos.length + ' ویدیو لینک دانلود دارند ✓';
+      status.className = 'status success';
+    } else {
+      status.textContent = withLinks + ' از ' + videos.length + ' ویدیو لینک دانلود دارند' + (withLinks < videos.length ? ' (' + (videos.length - withLinks) + ' مورد بدون لینک)' : '') + '.';
+      status.className = withLinks ? 'status success' : 'status error';
+    }
   } catch (e) {
     status.textContent = e.message || 'خطا در دریافت اطلاعات.';
+    status.className = 'status error';
   } finally {
     fetchBtn.disabled = false;
   }
@@ -196,12 +523,13 @@ async function run() {
 
 fetchBtn.addEventListener('click', run);
 input.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
-document.getElementById('new').addEventListener('click', () => location.reload());
+
 copyAllBtn.addEventListener('click', async () => {
   const links = [...list.querySelectorAll('.card select')].map(s => s.value).filter(Boolean);
   if (!links.length) return;
   const ok = await copyText(links.join('\n'));
   copyAllBtn.textContent = ok ? 'کپی شد ✓' : 'کپی نشد';
+  showToast(ok ? links.length + ' لینک کپی شدند' : 'کپی ناموفق بود', ok);
   clearTimeout(copyAllBtn._t);
   copyAllBtn._t = setTimeout(() => { copyAllBtn.textContent = 'کپی همه لینک‌ها'; }, 1200);
 });
