@@ -9,6 +9,12 @@
 
 ---
 
+## App Preview
+
+https://github.com/user-attachments/assets/346cc410-93a8-4407-b091-b99ab52eb173
+
+---
+
 ## License
 
 This project is released under the **MIT** license. See the `LICENSE` file for the full terms.
